@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>通関業法 100体討伐</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Serif+JP:wght@600;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090b;
+      color: #f4f4f5;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+    .font-serif-jp {
+      font-family: 'Noto Serif JP', serif;
+    }
+
+    /* ステージ背景テーマ */
+    .stage-theme-base {
+      transition: background 0.5s ease;
+    }
+    .bg-shrine {
+      background: radial-gradient(circle at 50% 30%, #291d18 0%, #140f0d 55%, #09090b 100%);
+    }
+    .bg-meadow {
+      background: linear-gradient(180deg, #0284c7 0%, #38bdf8 42%, #15803d 45%, #14532d 100%);
+    }
+    .bg-fortress {
+      background: radial-gradient(circle at 50% 25%, #334155 0%, #1e293b 50%, #0f172a 100%);
+    }
+    .bg-isekai_market {
+      background: radial-gradient(circle at 50% 30%, #4c1d95 0%, #2e1065 45%, #170d2b 100%);
+    }
+
+    /* 敵アニメーション */
+    @keyframes floatEnemy {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-8px) scale(1.02); }
+    }
+    .enemy-float {
+      animation: floatEnemy 2.6s ease-in-out infinite;
+    }
+
+    @keyframes enemyHit {
+      0% { transform: scale(1) rotate(0deg); filter: brightness(1); }
+      25% { transform: scale(1.18) rotate(-6deg); filter: brightness(2.8) saturate(2); }
+      60% { transform: scale(0.75) rotate(8deg); opacity: 0.6; }
+      100% { transform: scale(0) rotate(18deg); opacity: 0; }
+    }
+    .enemy-defeated {
+      animation: enemyHit 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes enemySpawn {
+      0% { transform: scale(0.4) translateY(20px); opacity: 0; }
+      70% { transform: scale(1.06) translateY(-3px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .enemy-spawn {
+      animation: enemySpawn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* 画面シェイク＆フラッシュ */
+    @keyframes shakeScreen {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+    .shake-screen {
+      animation: shakeScreen 0.38s ease-in-out;
+    }
+
+    @keyframes slashFlash {
+      0% { opacity: 0.95; transform: scale(0.8) rotate(-25deg); }
+      50% { opacity: 1; transform: scale(1.15) rotate(-25deg); }
+      100% { opacity: 0; transform: scale(1.3) rotate(-25deg); }
+    }
+    .slash-effect {
+      animation: slashFlash 0.4s ease-out forwards;
+    }
+
+    /* カスタムスクロールバー */
+    .question-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .question-scroll::-webkit-scrollbar-track {
+      background: rgba(24, 24, 27, 0.5);
+    }
+    .question-scroll::-webkit-scrollbar-thumb {
+      background: rgba(217, 119, 6, 0.6);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="w-full h-[100dvh] flex justify-center items-center bg-zinc-950">
+
+  <!-- スマホ縦画面最適化コンテナ -->
+  <div id="app-container" class="relative w-full max-w-md h-[100dvh] flex flex-col overflow-hidden bg-zinc-900 shadow-2xl sm:border-x sm:border-zinc-800">
+
+    <!-- ==================== 1. タイトル画面 ==================== -->
+    <div id="title-screen" class="relative flex-1 flex flex-col items-center justify-between p-5 stage-theme-base bg-shrine text-center z-20 overflow-y-auto">
+      <div id="title-bg-deco" class="absolute inset-0 pointer-events-none opacity-40"></div>
+
+      <div class="mt-2 z-10">
+        <span class="inline-block px-3.5 py-1 rounded-full text-[11px] font-bold tracking-widest bg-amber-500/20 border border-amber-400/50 text-amber-300">
+          通関士試験・通関業法マスター試練
+        </span>
+      </div>
+
+      <div class="my-2 flex flex-col items-center z-10 w-full">
+        <!-- 象徴アイコン -->
+        <div class="w-20 h-20 mb-2 rounded-3xl bg-zinc-950/80 border-2 border-amber-500/60 flex items-center justify-center shadow-[0_0_30px_rgba(245,158,11,0.3)]">
+          <svg class="w-12 h-12 text-amber-400" viewBox="0 0 64 64" fill="none">
+            <path d="M32 6L52 16V30C52 44 43 54 32 58C21 54 12 44 12 30V16L32 6Z" stroke="currentColor" stroke-width="3" fill="rgba(245,158,11,0.12)"/>
+            <path d="M23 32L29 38L42 24" stroke="#fbbf24" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <h1 class="font-serif-jp text-3xl sm:text-4xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-amber-600 drop-shadow">
+          通関業法<br>100体討伐
+        </h1>
+        <p class="mt-1.5 text-xs text-zinc-300 leading-relaxed max-w-xs">
+          一人称視点で現れる100体の関門を<br>通関業法の知識で撃破せよ（3回誤答で終了）
+        </p>
+
+        <!-- 最長記録バッジ -->
+        <div class="mt-3 w-full max-w-xs bg-zinc-950/90 border border-amber-500/40 rounded-2xl px-4 py-2.5 flex items-center justify-between shadow-lg">
+          <div class="text-left">
+            <div class="text-[10px] text-zinc-400 font-bold">最長連続討伐記録</div>
+            <div class="text-xs text-amber-300 font-semibold" id="title-clear-badge">未制覇</div>
+          </div>
+          <div class="flex items-baseline gap-1">
+            <span id="title-high-score" class="font-serif-jp text-2xl font-black text-amber-400">0</span>
+            <span class="text-xs text-zinc-400">/ 100 体</span>
+          </div>
+        </div>
+
+        <!-- BGM・SE・背景カスタマイズ選択ボックス -->
+        <div class="mt-3 w-full max-w-xs bg-zinc-950/85 border border-zinc-700/80 rounded-2xl p-3 text-left space-y-2 backdrop-blur-sm">
+          <div>
+            <label for="select-bgm-title" class="block text-[11px] font-bold text-amber-300 mb-0.5">
+              🎵 BGMスタイル選択
+            </label>
+            <select id="select-bgm-title" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-zinc-100 focus:outline-none focus:border-amber-400">
+              <option value="solemn">厳かな雅楽・神殿風（デフォルト）</option>
+              <option value="rpg_battle">戦闘風RPG（疾走バトル）</option>
+              <option value="orchestra">壮大なオーケストラ（弦楽・金管）</option>
+              <option value="cute">可愛らしい音楽（軽快ポップ）</option>
+              <option value="pachinko">パチンコ風（確変ハイテンション）</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="select-se-title" class="block text-[11px] font-bold text-amber-300 mb-0.5">
+              🎰 撃破SE（パチンコ風効果音・変更で試聴）
+            </label>
+            <select id="select-se-title" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-zinc-100 focus:outline-none focus:border-amber-400">
+              <option value="kyuin">① 一発告知キュイン＆大当たり（定番）</option>
+              <option value="kakuhin">② レインボー確変ファンファーレ</option>
+              <option value="yakumono">③ 役物落下＆重低音インパクト</option>
+              <option value="renchan">④ 高速連チャン・ピロピロ連打</option>
+              <option value="gekiatsu">⑤ 神殿昇格・超激アツフラッシュ</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="select-bg-title" class="block text-[11px] font-bold text-amber-300 mb-0.5">
+              🏞️ ステージ背景選択
+            </label>
+            <select id="select-bg-title" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-2.5 py-1.5 text-xs font-bold text-zinc-100 focus:outline-none focus:border-amber-400">
+              <option value="shrine">厳かな神殿・関所</option>
+              <option value="meadow">冒険の草原（青空と緑）</option>
+              <option value="fortress">鉄壁の要塞（石壁と松明）</option>
+              <option value="isekai_market">異世界商店街（ネオン屋台街）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-xs mt-2 mb-1 z-10">
+        <button id="btn-start-game" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-400 active:scale-95 text-zinc-950 font-black text-base tracking-widest shadow-[0_0_25px_rgba(245,158,11,0.45)] transition cursor-pointer">
+          試練を開始する
+        </button>
+        <p class="mt-1.5 text-[10px] text-zinc-400">※開始と同時に選択したBGMが再生されます</p>
+      </div>
+    </div>
+
+    <!-- ==================== 2. バトル画面 ==================== -->
+    <div id="battle-screen" class="hidden relative flex-1 flex flex-col overflow-hidden">
+
+      <!-- ヘッダー（討伐数・残機・BGM/SE/設定ボタン） -->
+      <header class="bg-zinc-950/95 border-b border-zinc-800 px-3 py-2 flex items-center justify-between gap-2 z-30">
+        <!-- 討伐進捗 -->
+        <div class="flex flex-col min-w-[92px]">
+          <div class="text-[10px] text-zinc-400 font-bold">討伐進捗</div>
+          <div class="flex items-baseline gap-1">
+            <span id="enemy-current-num" class="font-serif-jp text-lg font-black text-amber-400">1</span>
+            <span class="text-[11px] text-zinc-400">/ 100 体目</span>
+          </div>
+          <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden mt-0.5">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-300" style="width: 1%;"></div>
+          </div>
+        </div>
+
+        <!-- 残機（ライフ3つ） -->
+        <div class="flex items-center gap-1 bg-zinc-900/90 px-2.5 py-1.5 rounded-xl border border-zinc-800" id="lives-container" title="残りライフ（3回誤答で終了）">
+          <!-- JSで描画 -->
+        </div>
+
+        <!-- BGM / SE / 設定ボタン -->
+        <div class="flex items-center gap-1">
+          <button id="btn-toggle-bgm" class="px-2 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-amber-300 active:scale-95 transition cursor-pointer" title="BGMオン/オフ">
+            🎵ON
+          </button>
+          <button id="btn-toggle-se" class="px-2 py-1.5 rounded-xl bg-zinc-800 border border-zinc-700 text-[11px] font-bold text-amber-300 active:scale-95 transition cursor-pointer" title="効果音オン/オフ">
+            🎰ON
+          </button>
+          <button id="btn-open-settings" class="px-2 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/50 text-[11px] font-bold text-amber-300 active:scale-95 transition cursor-pointer" title="BGM・SE・背景変更">
+            ⚙️
+          </button>
+        </div>
+      </header>
+
+      <!-- バトル中クイック設定ドロワー（BGM・SE・背景リアルタイム切替） -->
+      <div id="battle-settings-drawer" class="hidden absolute top-[54px] inset-x-3 z-40 bg-zinc-950/95 border border-amber-500/50 rounded-2xl p-3.5 shadow-2xl backdrop-blur-md space-y-2.5">
+        <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+          <span class="text-xs font-bold text-amber-300">⚙️ BGM・撃破SE・背景の変更</span>
+          <button id="btn-close-settings" class="text-xs px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300 font-bold cursor-pointer">閉じる ✕</button>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <div>
+            <label for="select-bgm-battle" class="block text-[11px] text-zinc-400 mb-0.5">🎵 BGM曲調</label>
+            <select id="select-bgm-battle" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-100">
+              <option value="solemn">厳かな雅楽・神殿風</option>
+              <option value="rpg_battle">戦闘風RPG（疾走バトル）</option>
+              <option value="orchestra">壮大なオーケストラ</option>
+              <option value="cute">可愛らしい音楽（軽快ポップ）</option>
+              <option value="pachinko">パチンコ風（確変ハイテンション）</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-se-battle" class="block text-[11px] text-zinc-400 mb-0.5">🎰 撃破SE（変更で試聴再生）</label>
+            <select id="select-se-battle" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-100">
+              <option value="kyuin">① 一発告知キュイン＆大当たり</option>
+              <option value="kakuhin">② レインボー確変ファンファーレ</option>
+              <option value="yakumono">③ 役物落下＆重低音インパクト</option>
+              <option value="renchan">④ 高速連チャン・ピロピロ連打</option>
+              <option value="gekiatsu">⑤ 神殿昇格・超激アツフラッシュ</option>
+            </select>
+          </div>
+          <div>
+            <label for="select-bg-battle" class="block text-[11px] text-zinc-400 mb-0.5">🏞️ ステージ背景</label>
+            <select id="select-bg-battle" class="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs font-bold text-zinc-100">
+              <option value="shrine">厳かな神殿・関所</option>
+              <option value="meadow">冒険の草原（青空と緑）</option>
+              <option value="fortress">鉄壁の要塞（石壁と松明）</option>
+              <option value="isekai_market">異世界商店街（ネオン屋台街）</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 一人称視点ビジュアルステージ -->
+      <div id="battle-stage" class="relative h-[33%] min-h-[185px] max-h-[240px] w-full stage-theme-base bg-shrine flex flex-col items-center justify-center overflow-hidden border-b border-zinc-800">
+        <!-- 背景装飾レイヤー -->
+        <div id="battle-bg-deco" class="absolute inset-0 pointer-events-none"></div>
+
+        <!-- 敵の名前＆ランクバッジ -->
+        <div id="enemy-badge" class="z-10 mb-1 px-3 py-0.5 rounded-full bg-zinc-950/80 border border-amber-500/40 text-[11px] font-bold text-amber-300 shadow">
+          第1の番人・見習い関守
+        </div>
+
+        <!-- 敵キャラクター（SVG） -->
+        <div id="enemy-wrapper" class="relative z-10 w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center enemy-float">
+          <div id="enemy-svg-container" class="w-full h-full flex items-center justify-center"></div>
+        </div>
+
+        <!-- 斬撃・撃破フラッシュ演出 -->
+        <div id="slash-overlay" class="hidden absolute inset-0 z-20 pointer-events-none flex items-center justify-center">
+          <div class="w-64 h-2 bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_25px_#fbbf24] slash-effect"></div>
+        </div>
+
+        <!-- ダメージ赤フラッシュ -->
+        <div id="damage-flash" class="hidden absolute inset-0 z-20 bg-rose-600/40 pointer-events-none"></div>
+      </div>
+
+      <!-- クイズ出題＆回答エリア -->
+      <div class="flex-1 flex flex-col justify-between p-3.5 bg-zinc-900/95 overflow-hidden">
+        <!-- 問題文カード -->
+        <div class="bg-zinc-950/90 border border-zinc-800 rounded-2xl p-3 flex-1 flex flex-col overflow-hidden mb-2.5 shadow-inner">
+          <div class="flex items-center justify-between mb-1.5">
+            <span id="question-category" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              通関業の許可
+            </span>
+            <span class="text-[10px] text-zinc-400 font-semibold">正解で敵を撃破！</span>
+          </div>
+          <div id="question-text" class="text-xs sm:text-sm font-semibold text-zinc-100 leading-relaxed overflow-y-auto question-scroll pr-1">
+            問題文を読み込み中...
+          </div>
+        </div>
+
+        <!-- 選択肢ボタン群 -->
+        <div id="choices-container" class="grid grid-cols-1 gap-2">
+          <!-- JSでボタン生成 -->
+        </div>
+      </div>
+
+      <!-- 正誤＆解説オーバーレイモーダル -->
+      <div id="feedback-modal" class="hidden absolute inset-0 z-40 bg-zinc-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm bg-zinc-900 border-2 rounded-3xl p-5 shadow-2xl text-center space-y-3" id="feedback-card">
+          <div id="feedback-icon" class="text-4xl">⚡</div>
+          <h3 id="feedback-title" class="font-serif-jp text-2xl font-black tracking-wider">撃破！</h3>
+          <p id="feedback-answer-info" class="text-xs font-bold text-amber-300"></p>
+          <div class="bg-zinc-950/90 border border-zinc-800 rounded-2xl p-3 text-left text-xs text-zinc-300 leading-relaxed max-h-40 overflow-y-auto question-scroll" id="feedback-explanation">
+          </div>
+          <button id="btn-next-step" class="w-full py-3.5 px-5 rounded-2xl font-black text-sm tracking-wider shadow-lg active:scale-95 transition cursor-pointer">
+            次の敵へ進む
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 3. リザルト画面 ==================== -->
+    <div id="result-screen" class="hidden relative flex-1 flex flex-col items-center justify-between p-5 stage-theme-base bg-shrine text-center z-20 overflow-y-auto">
+      <div id="result-bg-deco" class="absolute inset-0 pointer-events-none opacity-30"></div>
+
+      <div class="mt-2 z-10">
+        <span id="result-badge" class="inline-block px-4 py-1 rounded-full text-xs font-bold tracking-widest border">
+          試練終了
+        </span>
+      </div>
+
+      <div class="my-2 w-full max-w-sm flex flex-col items-center z-10 flex-1 justify-center">
+        <h2 id="result-title" class="font-serif-jp text-2xl sm:text-3xl font-black tracking-wider text-zinc-100 mb-1">
+          力尽きた…
+        </h2>
+        <p id="result-subtitle" class="text-xs text-zinc-300 mb-3">
+          三度の誤答により関所から退けられた。
+        </p>
+
+        <!-- 今回の成績カード -->
+        <div class="w-full bg-zinc-900/95 border border-zinc-700 rounded-2xl p-3.5 shadow-xl space-y-2.5 backdrop-blur-sm">
+          <div>
+            <div class="text-[11px] text-zinc-400">今回の連続討伐数</div>
+            <div class="flex items-baseline justify-center gap-1">
+              <span id="result-score" class="font-serif-jp text-4xl font-black text-amber-400">0</span>
+              <span class="text-sm text-zinc-300">/ 100 体</span>
+            </div>
+          </div>
+
+          <div id="new-record-banner" class="hidden py-1 px-3 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold animate-pulse">
+            ★ 最長記録を更新しました！ ★
+          </div>
+
+          <div class="pt-2 border-t border-zinc-800 flex justify-between items-center text-xs">
+            <span class="text-zinc-400">最長連続討伐記録</span>
+            <span class="font-bold text-zinc-200"><span id="result-high-score" class="text-amber-400 text-sm">0</span> / 100 体</span>
+          </div>
+        </div>
+
+        <!-- 間違えた問題の振り返りエリア（誤答がある場合のみ表示） -->
+        <div id="missed-questions-section" class="hidden w-full mt-3 bg-zinc-950/95 border border-rose-500/40 rounded-2xl p-3 text-left shadow-lg backdrop-blur-sm">
+          <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-zinc-800">
+            <span class="text-xs font-bold text-rose-400 flex items-center gap-1">
+              <span>📜</span> 今回間違えた問題の振り返り
+            </span>
+            <span id="missed-count-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-bold">
+              3問
+            </span>
+          </div>
+          <div id="missed-questions-list" class="space-y-2.5 max-h-44 overflow-y-auto question-scroll pr-1">
+            <!-- JSで誤答リストを描画 -->
+          </div>
+        </div>
+      </div>
+
+      <div class="w-full max-w-sm mt-3 mb-2 z-10 space-y-2">
+        <button id="btn-retry-game" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-amber-600 hover:from-amber-500 hover:to-amber-400 active:scale-95 text-zinc-950 font-black text-sm sm:text-base tracking-widest shadow-lg transition cursor-pointer">
+          再び試練に挑む
+        </button>
+        <button id="btn-back-title" class="w-full py-2.5 px-6 rounded-2xl bg-zinc-800 hover:bg-zinc-700 active:scale-95 text-zinc-300 font-bold text-xs sm:text-sm border border-zinc-700 transition cursor-pointer">
+          タイトルへ戻る
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. Web Audio API サウンドエンジン（5種類のBGM ＆ 5種類のパチンコ風SE）
+     * ============================================================================
+     */
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.bgmEnabled = localStorage.getItem('tsukan_bgm_enabled') !== 'false';
+        this.seEnabled = localStorage.getItem('tsukan_se_enabled') !== 'false';
+        this.bgmStyle = localStorage.getItem('tsukan_bgm_style') || 'solemn';
+        this.seStyle = localStorage.getItem('tsukan_se_style') || 'kyuin';
+        this.bgmTimer = null;
+        this.bgmStep = 0;
+        this.isBgmPlaying = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) {
+            this.ctx = new AudioCtx();
+          }
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      setBgmStyle(style) {
+        this.bgmStyle = style;
+        localStorage.setItem('tsukan_bgm_style', style);
+        if (this.isBgmPlaying) {
+          this.stopBgm();
+          this.startBgm();
+        }
+      }
+
+      setSeStyle(style) {
+        this.seStyle = style;
+        localStorage.setItem('tsukan_se_style', style);
+      }
+
+      toggleBgm() {
+        this.bgmEnabled = !this.bgmEnabled;
+        localStorage.setItem('tsukan_bgm_enabled', String(this.bgmEnabled));
+        if (this.bgmEnabled) {
+          this.startBgm();
+        } else {
+          this.stopBgm();
+        }
+        return this.bgmEnabled;
+      }
+
+      toggleSe() {
+        this.seEnabled = !this.seEnabled;
+        localStorage.setItem('tsukan_se_enabled', String(this.seEnabled));
+        return this.seEnabled;
+      }
+
+      playTone(freq, type, startTime, duration, volume = 0.12, slideToFreq = null) {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, startTime);
+        if (slideToFreq) {
+          osc.frequency.exponentialRampToValueAtTime(slideToFreq, startTime + duration);
+        }
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(volume, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      }
+
+      startBgm() {
+        this.init();
+        if (!this.bgmEnabled || this.isBgmPlaying) return;
+        this.isBgmPlaying = true;
+        this.bgmStep = 0;
+
+        const configs = {
+          solemn: {
+            interval: 650,
+            notes: [146.83, 164.81, 174.61, 220.00, 196.00, 174.61, 164.81, 146.83],
+            bass: [73.42, 73.42, 87.31, 87.31, 65.41, 65.41, 73.42, 73.42],
+            wave: 'triangle',
+            vol: 0.08
+          },
+          rpg_battle: {
+            interval: 210,
+            notes: [329.63, 329.63, 392.00, 440.00, 493.88, 440.00, 392.00, 493.88, 523.25, 493.88, 440.00, 392.00, 440.00, 392.00, 329.63, 293.66],
+            bass: [110.00, 110.00, 130.81, 130.81, 146.83, 146.83, 164.81, 164.81],
+            wave: 'sawtooth',
+            vol: 0.055
+          },
+          orchestra: {
+            interval: 420,
+            notes: [261.63, 329.63, 392.00, 523.25, 493.88, 392.00, 440.00, 349.23, 329.63, 293.66, 392.00, 493.88],
+            bass: [130.81, 130.81, 196.00, 196.00, 174.61, 174.61, 196.00, 196.00],
+            wave: 'sine',
+            vol: 0.11
+          },
+          cute: {
+            interval: 260,
+            notes: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46, 523.25, 783.99, 659.25, 523.25],
+            bass: [261.63, 196.00, 293.66, 196.00, 261.63, 196.00],
+            wave: 'triangle',
+            vol: 0.08
+          },
+          pachinko: {
+            interval: 155,
+            notes: [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1174.66, 1318.51, 1046.50, 880.00, 987.77, 1174.66],
+            bass: [130.81, 261.63, 146.83, 293.66, 164.81, 329.63],
+            wave: 'square',
+            vol: 0.045
+          }
+        };
+
+        const cfg = configs[this.bgmStyle] || configs.solemn;
+
+        const tick = () => {
+          if (!this.isBgmPlaying || !this.bgmEnabled) return;
+          this.init();
+          if (this.ctx) {
+            const now = this.ctx.currentTime;
+            const note = cfg.notes[this.bgmStep % cfg.notes.length];
+            const bassNote = cfg.bass[this.bgmStep % cfg.bass.length];
+            const dur = (cfg.interval / 1000) * 0.92;
+
+            this.playTone(note, cfg.wave, now, dur, cfg.vol);
+            if (this.bgmStep % 2 === 0) {
+              this.playTone(bassNote, 'triangle', now, dur * 1.6, cfg.vol * 0.9);
+            }
+            this.bgmStep++;
+          }
+        };
+
+        tick();
+        this.bgmTimer = setInterval(tick, cfg.interval);
+      }
+
+      stopBgm() {
+        this.isBgmPlaying = false;
+        if (this.bgmTimer) {
+          clearInterval(this.bgmTimer);
+          this.bgmTimer = null;
+        }
+      }
+
+      playClickSE() {
+        if (!this.seEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.playTone(880, 'sine', now, 0.06, 0.08, 1100);
+      }
+
+      playDamageSE() {
+        if (!this.seEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        this.playTone(150, 'sawtooth', now, 0.25, 0.16, 65);
+        this.playTone(110, 'square', now + 0.08, 0.28, 0.14, 55);
+      }
+
+      playPachinkoDefeatSE() {
+        if (!this.seEnabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        switch (this.seStyle) {
+          case 'kakuhin': {
+            // ② レインボー確変ファンファーレ
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50, 1318.51, 1567.98];
+            notes.forEach((f, i) => {
+              this.playTone(f, 'square', now + i * 0.065, 0.14, 0.11);
+              this.playTone(f * 0.5, 'sawtooth', now + i * 0.065, 0.14, 0.09);
+            });
+            break;
+          }
+          case 'yakumono': {
+            // ③ 役物落下＆重低音インパクト
+            this.playTone(900, 'sawtooth', now, 0.18, 0.16, 110);
+            this.playTone(140, 'square', now + 0.14, 0.35, 0.22, 42);
+            this.playTone(1760, 'sine', now + 0.18, 0.25, 0.14, 2400);
+            break;
+          }
+          case 'renchan': {
+            // ④ 高速連チャン・ピロピロ連打
+            for (let i = 0; i < 10; i++) {
+              const freq = i % 2 === 0 ? 1318.51 : 1760.00;
+              this.playTone(freq, 'square', now + i * 0.045, 0.05, 0.1);
+            }
+            this.playTone(2093.00, 'triangle', now + 0.46, 0.25, 0.15);
+            break;
+          }
+          case 'gekiatsu': {
+            // ⑤ 神殿昇格・超激アツフラッシュ
+            this.playTone(440, 'triangle', now, 0.35, 0.14, 1760);
+            this.playTone(554.37, 'sine', now + 0.05, 0.35, 0.14, 2217.46);
+            [1046.5, 1318.51, 1567.98, 2093.0].forEach((f, idx) => {
+              this.playTone(f, 'square', now + 0.28 + idx * 0.06, 0.18, 0.1);
+            });
+            break;
+          }
+          case 'kyuin':
+          default: {
+            // ① 一発告知キュイン＆大当たり（定番）
+            this.playTone(1200, 'sine', now, 0.14, 0.16, 2600);
+            this.playTone(1500, 'triangle', now + 0.11, 0.18, 0.15, 3100);
+            this.playTone(130.81, 'sawtooth', now + 0.15, 0.35, 0.16, 65.41);
+            const arp = [1046.50, 1318.51, 1567.98, 2093.00];
+            arp.forEach((f, idx) => {
+              this.playTone(f, 'square', now + 0.22 + idx * 0.055, 0.13, 0.09);
+            });
+            break;
+          }
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 2. 通関士試験・通関業法 問題データベース（全100問収録・重複なし100体対応）
+     * ============================================================================
+     */
+    const QUESTION_BANK = [
+      // --- 1〜10: 通関業の定義・目的・関連業務 ---
+      {
+        category: "目的・総則",
+        question: "通関業法は、通関業の規制及び通関士の制度を定め、その業務の適正な運営を図ることにより、関税の申告納付その他（　　）の適正かつ迅速な実施を確保することを目的とする。",
+        choices: ["通関手続", "輸出入取引", "貿易管理", "保税運送"],
+        answerIndex: 0,
+        explanation: "通関業法第1条により、目的は「関税の申告納付その他通関手続の適正かつ迅速な実施を確保すること」です。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "通関業法における「通関業務」とは、他人の依頼によってする税関官署に対する輸出入申告、保税蔵置場に外国貨物を置くことの承認申請等の手続の代理又は代行、及びこれらの手続に係る税関官署の調査・処分に対する主張・陳述の代理又は代行をいう。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第2条第1号イに規定される通関業務の定義そのものです。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "通関業者が他人の依頼に応じて行う「関税法に基づく更正の請求の代理」は、通関業法に規定する通関業務に含まれる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第2条第1号イ(1)により、更正の請求や不服申立ての代理・代行も通関業務に含まれます。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "他人の依頼に応じて行う「保税蔵置場に外国貨物を置くことの承認の申請手続」の代理は、通関業務に該当する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第2条第1号イ(1)により、保税地域に外国貨物を置くことの承認申請手続の代理も通関業務に含まれます。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "他人の依頼に応じて行う「保税運送の承認の申請手続」の代理は、通関業法に規定する通関業務に含まれる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "保税運送の承認申請手続の代理は、通関業務ではなく「関連業務」（通関業法第7条）に該当します。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "他人の依頼に応じて税関官署に対して提出する「関税の減免税の適用を受けるための明細書」の作成は、通関書類の作成として通関業務に該当する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第2条第1号ロにより、通関手続に関し税関官署に提出する書類の作成も通関業務に含まれます。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "他人の依頼に応じて行う「関税法に基づく不服申立ての代理」は、通関業務に該当する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第2条第1号イ(1)の(二)により、関税法その他関税に関する法令に基づく不服申立ての代理は通関業務に含まれます。"
+      },
+      {
+        category: "通関業務の定義",
+        question: "他人の依頼に応じて行う「特例輸入者の承認の申請手続」の代理は、通関業務に含まれる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第2条第1号イ(1)の(ハ)により、特例輸入者の承認申請手続の代理は通関業務に含まれます。"
+      },
+      {
+        category: "関連業務",
+        question: "通関業者は、通関業務のほか、その関連業務として他人の依頼に応じ、通関業務に先行し、後続し、その他当該業務に関連する業務を行うことができるが、あらかじめ財務大臣の承認を受けなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第7条により、通関業者は承認や届出を要することなく当然に関連業務を行うことができます。"
+      },
+      {
+        category: "関連業務",
+        question: "通関業者が関連業務として他人の依頼に応じ「輸出入貿易管理令に基づく経済産業大臣の輸出許可申請手続」の代理を行う場合、通関士にその書類を審査させる義務がある。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関士の審査義務（法第14条）の対象は「通関業務」として税関官署に提出する通関書類であり、関連業務には適用されません。"
+      },
+
+      // --- 11〜25: 通関業の許可・基準・欠格事由 ---
+      {
+        category: "通関業の許可",
+        question: "通関業を営もうとする者は、その業を営もうとする地の税関長の許可を受けなければならないが、税関長はこの許可に条件を付すことができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第3条第2項により、税関長は通関業の許可に条件を付すことができます（最小限度のものに限ります）。"
+      },
+      {
+        category: "通関業の許可",
+        question: "通関業の許可に付すことができる条件は、通関業法の目的を達成するために必要な最小限度のものに限られ、かつ、当該許可を受ける者に（　　）を課することとなるものであってはならない。",
+        choices: ["不当な義務", "過大な保証金", "営業地域の制限", "専任通関士の増員"],
+        answerIndex: 0,
+        explanation: "通関業法第3条第3項により、許可を受ける者に「不当な義務」を課することとなるものであってはなりません。"
+      },
+      {
+        category: "通関業の許可",
+        question: "認定通関業者が認定を受けた税関長の管轄区域内において新たに通関業務を行う営業所を設けようとする場合、税関長の許可は不要であり、あらかじめ税関長に届け出れば足りる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第9条（営業所の新設に係る特例）により、認定通関業者はあらかじめ税関長に届け出ることで営業所を新設できます。"
+      },
+      {
+        category: "通関業の許可",
+        question: "通関業の許可を受けようとする者が税関長に提出する許可申請書には、通関業務を行う営業所ごとの通関士の（　　）を記載しなければならない。",
+        choices: ["氏名及びその者の有する資格", "氏名及び住所", "合格証書番号及び生年月日", "経歴及び報酬額"],
+        answerIndex: 0,
+        explanation: "通関業法第4条第1項第3号により、営業所ごとの「通関士の氏名及びその者の有する資格」を記載します。"
+      },
+      {
+        category: "許可の基準",
+        question: "通関業の許可の申請に際し、税関長は「申請者がその人的構成に照らして、その行おうとする通関業務を適正に遂行することができる能力を有し、かつ、十分な社会的信用を有すること」という基準に適合するかどうかを審査しなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第5条第3号（許可の基準）に規定されている重要な審査基準です。"
+      },
+      {
+        category: "許可の基準",
+        question: "税関長は、通関業の許可をしようとするときは、許可申請に係る通関業の経営の基礎が（　　）であることに適合するかどうかを審査しなければならない。",
+        choices: ["確実", "健全", "強固", "安定"],
+        answerIndex: 0,
+        explanation: "通関業法第5条第1号により、「経営の基礎が確実であること」が許可の基準とされています。"
+      },
+      {
+        category: "許可の基準",
+        question: "現行の通関業法においては、通関業の許可の基準として「その許可をすることによってその地域における通関業の需給の均衡が保たれること（需給調整条項）」が規定されている。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "平成28年の通関業法改正により、いわゆる「需給調整条項」は廃止されています。"
+      },
+      {
+        category: "欠格事由",
+        question: "禁錮以上の刑に処せられた者であって、その執行を終わり、又は執行を受けることがなくなった日から（　　）を経過しないものは、通関業の許可を受けることができない。",
+        choices: ["3年", "2年", "5年", "1年"],
+        answerIndex: 0,
+        explanation: "通関業法第6条第3号により、禁錮以上の刑の執行終了等から3年を経過しない者は欠格事由に該当します。"
+      },
+      {
+        category: "欠格事由",
+        question: "関税法違反により罰金の刑に処せられた者は、その刑の執行を終わった日から（　　）を経過しなければ、通関業の許可を受けることができない。",
+        choices: ["3年", "2年", "5年", "1年"],
+        answerIndex: 0,
+        explanation: "通関業法第6条第4号により、関税法等の規定に違反して罰金の刑に処せられた場合も、3年を経過しない者は欠格事由となります。"
+      },
+      {
+        category: "欠格事由",
+        question: "暴力団員による不当な行為の防止等に関する法律に規定する暴力団員でなくなった日から（　　）を経過しない者は、通関業の許可を受けることができない。",
+        choices: ["5年", "3年", "2年", "10年"],
+        answerIndex: 0,
+        explanation: "通関業法第6条第5号により、暴力団員でなくなった日から「5年」を経過しない者は欠格事由に該当します。"
+      },
+      {
+        category: "欠格事由",
+        question: "破産手続開始の決定を受けて復権を得ない者は、通関業の許可を受けることができない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第6条第2号により、破産手続開始の決定を受けて復権を得ない者は欠格事由に該当します。"
+      },
+      {
+        category: "欠格事由",
+        question: "通関業法違反により懲戒処分として通関業務に従事することを停止された者が、その停止期間中に通関業の許可を申請した場合、欠格事由に該当する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第6条第8号により、業務従事停止処分を受け、その停止期間が経過しない者は欠格事由に該当します。"
+      },
+      {
+        category: "欠格事由",
+        question: "法人である申請者の役員のうちに、関税法違反により罰金の刑に処せられ、その刑の執行を終わった日から2年を経過した者がいる場合、その法人は通関業の許可を受けることができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第6条第10号により、役員のうちに欠格事由（罰金刑終了後3年未満）に該当する者がいる法人は許可を受けられません。"
+      },
+      {
+        category: "欠格事由",
+        question: "関税法第109条（禁制品輸入罪）の未遂罪により罰金の刑に処せられた者は、その刑の執行を終わった日から3年を経過しなければ、通関業の許可を受けることができない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "関税法の規定に違反して罰金の刑に処せられた者には未遂罪も含まれ、3年間欠格事由となります。"
+      },
+      {
+        category: "欠格事由",
+        question: "公務員で懲戒免職の処分を受け、当該処分の日から2年を経過しない者は、通関業の許可の欠格事由に該当する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第6条第7号により、公務員で懲戒免職処分を受け、処分の日から2年を経過しない者は欠格事由に該当します。"
+      },
+
+      // --- 26〜40: 許可の消滅・承継・変更届出・営業所新設 ---
+      {
+        category: "変更許可・新設",
+        question: "通関業者は、営業所を新たに設けようとするときは、あらかじめその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第8条第1項により、認定通関業者の特例を除き、営業所の新設は「税関長の許可」を受ける必要があります。"
+      },
+      {
+        category: "変更許可・新設",
+        question: "通関業者が、通関業の許可の条件として付された「取扱貨物の種類の制限」の変更を受けようとするときは、税関長の（　　）を受けなければならない。",
+        choices: ["許可", "承認", "確認", "認定"],
+        answerIndex: 0,
+        explanation: "通関業法第8条第1項により、営業所の新設や条件の変更は「税関長の許可」が必要です。"
+      },
+      {
+        category: "許可の消滅",
+        question: "通関業者が通関業を廃止したときは、通関業の許可は消滅する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第10条第1項第1号により、通関業を廃止したときは許可が消滅します。"
+      },
+      {
+        category: "許可の消滅",
+        question: "通関業者が死亡した場合において、その相続人が被相続人の死亡後（　　）以内に許可の承継の承認申請をしなかったときは、その期間経過後に通関業の許可は消滅する。",
+        choices: ["60日", "30日", "90日", "3か月"],
+        answerIndex: 0,
+        explanation: "通関業法第10条第1項第2号及び第11条の2により、死亡後「60日」以内に承継の承認申請をしない場合は許可が消滅します。"
+      },
+      {
+        category: "許可の消滅",
+        question: "通関業者である法人が合併により消滅した場合、合併後存続する法人があらかじめ税関長の承認を受けているときを除き、消滅した法人の通関業の許可は消滅する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第10条第1項第3号及び第11条の2により、合併による許可の承継にはあらかじめ税関長の承認が必要です。"
+      },
+      {
+        category: "許可の消滅",
+        question: "通関業の許可が消滅した場合において、現に進行中の通関手続があるときは、当該手続については、なおその者が通関業者であるものとみなされる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第10条第3項により、進行中の通関手続を結了させる範囲内では通関業者とみなされます。"
+      },
+      {
+        category: "許可の取消し",
+        question: "税関長は、通関業者が偽りその他不正の手段により通関業の許可を受けたことが判明したときは、その許可を取り消すことができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第11条第1項第1号により、不正手段による許可取得は許可の取消事由に該当します。"
+      },
+      {
+        category: "許可の取消し",
+        question: "税関長は、通関業者が欠格事由（第6条第1号、第3号〜第11号）のいずれかに該当するに至ったときは、その許可を取り消すことができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第11条第1項第2号に規定される許可の取消事由です。"
+      },
+      {
+        category: "許可の承継",
+        question: "通関業者がその通関業を譲り渡した場合において、あらかじめ税関長の承認を受けたときは、譲受人は譲渡人の有していた通関業の許可に基づく地位を承継する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第11条の2第1項により、事業の譲渡・合併・分割による承継にはあらかじめ税関長の承認が必要です。"
+      },
+      {
+        category: "変更届出",
+        question: "通関業者は、その氏名又は名称及び住所並びに法人にあってはその役員の氏名及び住所に変更があったときは、遅滞なくその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第12条第1号により、氏名・名称・住所・役員の変更は「遅滞なく税関長に届出」が必要です。"
+      },
+      {
+        category: "変更届出",
+        question: "通関業者は、通関業務を行う営業所の名称又は所在地に変更があったときは、あらかじめ税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第12条第1号により、営業所の名称・所在地の変更は事前届出ではなく「遅滞なく」届け出ます。"
+      },
+      {
+        category: "変更届出",
+        question: "通関業者は、通関業務を行う営業所を廃止したときは、遅滞なくその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第12条第2号により、営業所の廃止は遅滞なく税関長に届け出る必要があります。"
+      },
+      {
+        category: "変更届出",
+        question: "通関業者は、通関業の許可の欠格事由に該当するに至ったときは、遅滞なくその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第12条第3号により、欠格事由に該当するに至ったときも遅滞なく届出が必要です。"
+      },
+      {
+        category: "変更届出",
+        question: "通関業者が通関業を廃止したときは、本人が死亡した場合を除き、遅滞なくその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第12条第4号により、通関業の廃止時も遅滞なく届け出る必要があります。"
+      },
+      {
+        category: "許可の消滅公告",
+        question: "税関長は、通関業の許可が消滅したとき、又は許可を取り消したときは、遅滞なくその旨を（　　）しなければならない。",
+        choices: ["公告", "官報掲載", "財務大臣に報告", "関係業者に通知"],
+        answerIndex: 0,
+        explanation: "通関業法第10条第2項・第11条第2項により、税関長は遅滞なくその旨を「公告」しなければなりません。"
+      },
+
+      // --- 41〜60: 通関士の設置・審査・記名・確認・資格喪失 ---
+      {
+        category: "通関士の設置",
+        question: "通関業者は、通関業務を行う営業所ごとに、原則として専任の通関士を（　　）以上置かなければならない。",
+        choices: ["1人", "2人", "3人", "業務量に応じた人数"],
+        answerIndex: 0,
+        explanation: "通関業法第13条により、原則として営業所ごとに専任の通関士を1人以上置く必要があります。"
+      },
+      {
+        category: "通関士の設置",
+        question: "通関士を置くことを要しない営業所（一定の地域のみで限られた貨物のみを扱う営業所）であっても、通関業務を行う営業所である以上、必ず1人以上の通関士を置かなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第13条ただし書により、一定の地域のみで限られた貨物のみを扱う営業所には通関士を置かないことができます。"
+      },
+      {
+        category: "通関士の設置",
+        question: "通関業者は、営業所に専任の通関士を置かなければならない場合において、その通関士が退職等により欠けるに至ったときは、直ちに補充しなければならず、猶予期間は一切認められていない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法施行令により、専任の通関士が欠けるに至った場合でも、一定期間内（2か月以内）に補充すればよいとされています。"
+      },
+      {
+        category: "通関士の審査・記名",
+        question: "通関業者は、他人の依頼に応じて税関官署に提出する通関書類のうち政令で定めるものについては、通関士にその内容を審査させ、かつ、これに（　　）させなければならない。",
+        choices: ["記名", "押印", "署名及び押印", "宣誓"],
+        answerIndex: 0,
+        explanation: "通関業法第14条の改正により、現在は「記名」のみが必要であり、押印は不要となっています。"
+      },
+      {
+        category: "通関士の審査・記名",
+        question: "通関士を置くことを要しない営業所において作成された通関書類であっても、税関官署に提出するものであれば、他の営業所の通関士に審査・記名させなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第14条により、通関士の審査・記名義務があるのは「通関士を置くべき営業所」において取り扱う通関書類に限られます。"
+      },
+      {
+        category: "通関士の審査・記名",
+        question: "通関業者が電子情報処理組織（NACCS）を使用して輸出申告を行う場合において、通関士が当該申告の内容を審査したときは、その通関士の（　　）を電子計算機から入力して送信することが記名に代わる措置となる。",
+        choices: ["識別符号（ID）", "電子署名及び印影", "合格証書番号", "生年月日"],
+        answerIndex: 0,
+        explanation: "NACCS特例法及び通関業法施行令により、通関士の識別符号の入力送信が記名とみなされます。"
+      },
+      {
+        category: "通関士の審査・記名",
+        question: "次のうち、通関士にその内容を審査させ、かつ、記名させなければならない「通関書類」に該当しないものはどれか。",
+        choices: ["保税運送承認申請書", "輸出申告書", "輸入（納税）申告書", "更正の請求書"],
+        answerIndex: 0,
+        explanation: "保税運送承認申請書は関連業務の書類であり、法第14条の通関士による審査・記名対象の通関書類ではありません。"
+      },
+      {
+        category: "通関士の審査・記名",
+        question: "修正申告書は、通関業者が他人の依頼に応じて税関官署に提出する場合、通関士にその内容を審査させ、かつ、記名させなければならない通関書類に含まれる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "修正申告書も通関業法施行令第6条に定める重要な通関書類に含まれます。"
+      },
+      {
+        category: "通関士の審査・記名",
+        question: "通関士が通関書類の内容を審査し記名した場合であっても、その書類の提出に関する通関業者の責任が免除されるわけではない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第15条により、通関士の審査・記名は通関業者の業務上の責任に影響を及ぼすものではありません。"
+      },
+      {
+        category: "更正の意見聴取",
+        question: "税関長は、通関業者が他人の依頼に応じて行った納税申告について更正をすべき場合において、当該更正が計算違い等によるものでなく、かつ、納付すべき税額を（　　）するものであるときは、当該通関業者に対し意見を述べる機会を与えなければならない。",
+        choices: ["増加", "減少", "免除", "還付"],
+        answerIndex: 0,
+        explanation: "通関業法第16条により、納付すべき税額を「増加」させる更正をする場合には、原則として通関業者に意見を述べる機会を与えます。"
+      },
+      {
+        category: "通関士の確認",
+        question: "通関業者は、通関士試験に合格した者をその営業所の通関士という名称を用いてその通関業務に従事させようとするときは、その者が欠格事由に該当しないこと等について（　　）の確認を受けなければならない。",
+        choices: ["税関長", "財務大臣", "日本関税協会会長", "経済産業大臣"],
+        answerIndex: 0,
+        explanation: "通関業法第31条第1項により、通関士として従事させるにはあらかじめ「税関長の確認」を受けなければなりません。"
+      },
+      {
+        category: "通関士の確認",
+        question: "通関士試験に合格した者であれば、どの地域の税関管轄区域であっても、通関業者の営業所で通関士となる資格を有する。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第23条により、通関士試験合格者は全国いずれの税関管轄区域においても通関士となる資格を有します。"
+      },
+      {
+        category: "通関士の確認",
+        question: "税関長は、通関業法第31条第1項の確認を受けようとする者が、通関業法第35条第1項の規定により懲戒処分として確認を取り消された者であって、その取消しの日から（　　）を経過しないものであるときは、その確認をしてはならない。",
+        choices: ["2年", "3年", "5年", "1年"],
+        answerIndex: 0,
+        explanation: "通関業法第31条第2項第2号により、懲戒処分による確認取消しの日から「2年」を経過しない者は確認を受けられません。"
+      },
+      {
+        category: "通関士の資格喪失",
+        question: "通関士が、通関士の設置を要する営業所以外の営業所において通関業務に従事することとなったときは、通関士でなくなる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第32条第1号により、その通関業者の「通関業務に従事しないこととなったとき」に通関士でなくなります。他の営業所で通関業務に従事する場合は資格を失いません。"
+      },
+      {
+        category: "通関士の資格喪失",
+        question: "通関士が通関業務に従事しないこととなったときは、その通関業者は、遅滞なくその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第22条第2項第1号により、通関士が通関業務に従事しないこととなったときは、通関業者が遅滞なく税関長に届け出ます。"
+      },
+      {
+        category: "通関士の義務",
+        question: "通関士は、その名義を他人に通関業務のため使用させてはならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第33条により、通関士についても名義貸しの禁止が規定されています。"
+      },
+      {
+        category: "通関士の資格喪失",
+        question: "通関士が偽りその他不正の手段により税関長の確認を受けたことが判明した場合、税関長はその確認を取り消すことができ、取り消されたときは通関士でなくなる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第31条の2（確認の取消し）及び第32条第4号により、不正手段による確認は取り消され、通関士の資格を失います。"
+      },
+      {
+        category: "通関士試験",
+        question: "通関士試験において、通関業者の通関業務に15年以上従事した者に対しては、申請により試験科目のうち（　　）が免除される。",
+        choices: ["通関書類の作成要領その他通関手続の実務", "通関業法", "関税法、関税定率法その他関税に関する法律", "全科目"],
+        answerIndex: 0,
+        explanation: "通関業法第24条第1号により、通関業務に15年以上従事した者は「通関書類の作成要領その他通関手続の実務」が免除されます。"
+      },
+      {
+        category: "通関士試験",
+        question: "通関士試験において、通関業者の通関業務に5年以上従事した者に対しては、試験科目のうち「通関業法」及び「通関実務」の2科目が免除される。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第24条第2号により、5年以上従事した者に免除されるのは「通関書類の作成要領その他通関手続の実務」の1科目のみです。"
+      },
+      {
+        category: "通関士試験",
+        question: "財務大臣は、通関士試験に関して不正の行為があった場合には、その不正行為に関係のある者について、その受験を停止し、又はその合格を無効とすることができ、さらに（　　）以内の期間を定めて通関士試験を受けることができないものとすることができる。",
+        choices: ["3年", "2年", "5年", "1年"],
+        answerIndex: 0,
+        explanation: "通関業法第28条第2項により、不正行為者に対しては「3年」以内の期間を定めて受験を禁止できます。"
+      },
+
+      // --- 61〜80: 通関業者の義務（名義貸し・料金掲示・秘密保持・信用失墜・記帳報告・営業所責任者） ---
+      {
+        category: "名義貸しの禁止",
+        question: "通関業者は、その名義を他人に通関業のため使用させてはならないが、同一の企業グループ内の子会社に対してであれば使用させることができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第17条により、いかなる相手であっても名義貸しは一切禁止されています。"
+      },
+      {
+        category: "通関料金の掲示",
+        question: "通関業者は、通関業務の料金の額を営業所において依頼者の見やすいように掲示しなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第18条により、通関業者は通関業務の料金の額を営業所において依頼者の見やすいように掲示する義務があります。"
+      },
+      {
+        category: "通関料金の掲示",
+        question: "通関業者は、通関業務のほか関連業務についても、その料金の額を営業所において依頼者の見やすいように掲示する義務がある。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第18条の掲示義務の対象は「通関業務の料金の額」であり、関連業務の料金までは義務付けられていません。"
+      },
+      {
+        category: "通関料金の掲示",
+        question: "通関業者が営業所において掲示する通関業務の料金の額は、あらかじめ財務大臣の認可を受けた上限額の範囲内で定めなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "現在の通関業法では通関料金の上限規制は撤廃されており、通関業者が自由に定めた料金額を掲示します。"
+      },
+      {
+        category: "秘密を守る義務",
+        question: "通関業者（法人である場合はその役員）及び通関士その他の通関業務の従業者は、正当な理由がなくて、通関業務に関して知り得た秘密を他に漏らし、又は盗用してはならないが、その職を退いた後においてはこの限りでない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第19条により、その職を退いた後（退職後）であっても秘密を守る義務が課せられています。"
+      },
+      {
+        category: "秘密を守る義務",
+        question: "通関業法第19条に規定する「秘密を守る義務」は、通関士だけでなく、通関士以外の一般の通関業務の従業者にも課せられている。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第19条は「通関業者、通関士その他の通関業務の従業者」すべてを対象としています。"
+      },
+      {
+        category: "信用失墜行為の禁止",
+        question: "通関業者（法人である場合はその役員）及び通関士は、通関業者又は通関士の信用又は品位を害するような行為をしてはならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第20条に規定される「信用失墜行為の禁止」です。"
+      },
+      {
+        category: "信用失墜行為の禁止",
+        question: "通関業法第20条に規定する「信用失墜行為の禁止」は、通関士以外の一般の通関業務の従業者にも直接適用される規定である。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "秘密保持義務（第19条）と異なり、信用失墜行為の禁止（第20条）の主体は「通関業者（法人役員含む）及び通関士」のみです。"
+      },
+      {
+        category: "名義貸し等と認定通関業者",
+        question: "認定通関業者がその認定を受けようとするときは、法令遵守規則を定めていること等の基準に適合していることについて、税関長の認定を受けることができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第7条の2（認定通関業者）に規定されるAEO通関業者の認定制度です。"
+      },
+      {
+        category: "記帳・報告",
+        question: "通関業者は、通関業務に関する帳簿を設け、その収入に関する事項を記載するとともに、その取扱いに係る通関業務に関する書類をその閉鎖の日後（　　）保存しなければならない。",
+        choices: ["3年間", "5年間", "2年間", "7年間"],
+        answerIndex: 0,
+        explanation: "通関業法第22条第1項及び施行令により、帳簿及び書類の保存期間は「3年間」です。"
+      },
+      {
+        category: "記帳・報告",
+        question: "通関業者が保存しなければならない「通関業務に関する書類」には、依頼者から受けた通関業務の依頼書や、税関官署に提出した輸出入申告書の控えが含まれる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法施行令第8条により、申告書等の控えや依頼書などの通関業務に関する書類が保存対象です。"
+      },
+      {
+        category: "記帳・報告",
+        question: "通関業者は、通関業務に関する帳簿を設け、その収入に関する事項を記載しなければならないが、関連業務の収入に関する事項も同一の帳簿に必ず記載しなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第22条第1項の記帳義務の対象は「通関業務」の収入に関する事項です。"
+      },
+      {
+        category: "従業者等の届出",
+        question: "通関業者は、通関士その他の通関業務の従業者に異動があったときは、遅滞なくその旨を税関長に届け出なければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第22条第2項第2号により、通関士だけでなく「その他の通関業務の従業者」の異動についても遅滞なく届出が必要です。"
+      },
+      {
+        category: "定期報告書",
+        question: "通関業者は、毎年1回、その取扱いに係る通関業務の件数、これらについて受けた料金の額その他通関業務に係る事項を記載した報告書を税関長に提出しなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第22条第3項により、年1回の定期報告書の提出義務があります。"
+      },
+      {
+        category: "定期報告書",
+        question: "通関業者が毎事業年度ごとに税関長に提出する定期報告書は、毎年（　　）までに提出しなければならない。",
+        choices: ["6月30日", "3月31日", "5月31日", "9月30日"],
+        answerIndex: 0,
+        explanation: "通関業法施行令第9条により、定期報告書は毎年「6月30日」までに提出します。"
+      },
+      {
+        category: "営業所の責任者",
+        question: "通関業者は、通関業務を行う営業所ごとに、通関業務に係る業務を管理させるため、その営業所の（　　）を置かなければならない。",
+        choices: ["責任者", "専任通関士", "監査役", "支店長"],
+        answerIndex: 0,
+        explanation: "通関業法第13条の2により、通関士を置かない営業所を含め、すべての通関業務を行う営業所に「責任者」を置く義務があります。"
+      },
+      {
+        category: "依頼者の同意",
+        question: "通関業者は、通関業務の依頼を受けた場合において、その依頼に係る業務を他の通関業者に再委託しようとするときは、あらかじめ依頼者の（　　）を得なければならない。",
+        choices: ["同意", "書面による契約", "税関長の許可", "保証金"],
+        answerIndex: 0,
+        explanation: "通関業法施行令により、通関業務の再委託にはあらかじめ依頼者の「同意」を得る必要があります。"
+      },
+      {
+        category: "報告の徴収等",
+        question: "税関長は、通関業法の適正な実施を確保するため必要があると認めるときは、通関業者から報告を徴し、又は税関職員にその営業所に立ち入り、帳簿書類を検査させることができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第38条第1項（報告の徴収等）に規定される税関職員の立入検査権限です。"
+      },
+      {
+        category: "報告の徴収等",
+        question: "税関職員が通関業者の営業所に立ち入り、通関業務に関する帳簿書類を検査する場合においては、その身分を示す証票を携帯し、関係者の請求があったときは、これを呈示しなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第38条第2項により、身分証票の携帯及び請求時の呈示義務があります。"
+      },
+      {
+        category: "報告の徴収等",
+        question: "通関業法第38条第1項の規定による税関職員の立入検査の権限は、犯罪捜査のために認められたものと解してはならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第38条第3項により、立入検査権限は行政目的のものであり、犯罪捜査のために認められたものではありません。"
+      },
+
+      // --- 81〜100: 監督処分・懲戒処分・審査委員・権限委任・罰則 ---
+      {
+        category: "監督処分",
+        question: "税関長は、通関業者が通関業法に違反したとき、1年以内の期間を定めて通関業務の全部若しくは一部の停止を命じ、又は許可の取消しをすることができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第34条第1項により、税関長は戒告、1年以内の業務停止、または許可の取消しを行うことができます。"
+      },
+      {
+        category: "監督処分",
+        question: "税関長が通関業者に対して行う監督処分の種類は、「戒告」「2年以内の業務停止」「許可の取消し」の3種類である。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "業務停止の期間は2年以内ではなく「1年以内」（通関業法第34条第1項第2号）です。"
+      },
+      {
+        category: "監督処分",
+        question: "通関業者の役員又は通関士その他の従業者が通関業務に関し通関業法に違反する行為をした場合において、その行為につき通関業者の責めに帰すべき理由があるときは、税関長は当該通関業者に対し監督処分を行うことができる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第34条第1項第2号により、従業者等の違反行為であっても通関業者の責めに帰すべき理由があれば監督処分の対象となります。"
+      },
+      {
+        category: "通関士に対する懲戒処分",
+        question: "税関長は、通関士が通関業法に違反したときは、その通関士に対し、戒告し、1年以内の期間を定めてその者が通関業務に従事することを停止し、又はその（　　）を取り消すことができる。",
+        choices: ["確認", "合格証書", "営業許可", "資格登録"],
+        answerIndex: 0,
+        explanation: "通関業法第35条第1項により、通関士に対する懲戒処分は「戒告」「1年以内の業務従事停止」「確認の取消し」の3種類です。"
+      },
+      {
+        category: "通関士に対する懲戒処分",
+        question: "通関士が関税法の規定に違反する行為をしたときであっても、通関業法の規定に違反していなければ、税関長は当該通関士に対して懲戒処分を行うことはできない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第35条第1項により、通関士が「この法律（通関業法）又は関税法その他関税に関する法令」に違反したときは懲戒処分の対象となります。"
+      },
+      {
+        category: "処分手続",
+        question: "税関長は、通関業者に対する監督処分又は通関士に対する懲戒処分をしようとするときは、あらかじめ（　　）の意見を聴かなければならない。",
+        choices: ["審査委員", "財務大臣", "関税等不服審査会", "通関業会"],
+        answerIndex: 0,
+        explanation: "通関業法第39条第1項により、税関長は処分の公正を期すため、あらかじめ「審査委員」の意見を聴かなければなりません。"
+      },
+      {
+        category: "処分手続",
+        question: "審査委員は、通関業務に関し学識経験のある者のうちから（　　）以内を税関長が委嘱する。",
+        choices: ["3人", "5人", "2人", "7人"],
+        answerIndex: 0,
+        explanation: "通関業法第39条第2項により、審査委員は「3人以内」を税関長が委嘱します。"
+      },
+      {
+        category: "処分手続",
+        question: "税関長は、通関業者に対する監督処分又は通関士に対する懲戒処分をしたときは、遅滞なくその旨を公告しなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第37条第2項により、監督処分又は懲戒処分をしたときは遅滞なくその旨を公告しなければなりません。"
+      },
+      {
+        category: "処分手続",
+        question: "税関長は、通関士に対して懲戒処分をしようとするときは、その通関士が勤務する通関業者に対し、あらかじめその旨を通知し、適当と認める期間内に意見を述べる機会を与えなければならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第37条第1項により、通関士への懲戒処分前には、その通関士を使用する通関業者に意見を述べる機会を与えます。"
+      },
+      {
+        category: "権限の委任",
+        question: "税関長は、政令で定めるところにより、通関業法に規定するその権限の一部を（　　）に委任することができる。",
+        choices: ["税関支署長", "税関監視部長", "財務局長", "税務署長"],
+        answerIndex: 0,
+        explanation: "通関業法第40条の2により、税関長はその権限の一部を「税関支署長」に委任することができます。"
+      },
+      {
+        category: "名称の使用制限",
+        question: "通関業者でない者は、通関業者という名称を使用してはならないが、通関士でない者であっても「通関士」という名称を使用することは罰則の対象とならない。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 1,
+        explanation: "通関業法第40条第1項・第2項により、通関業者でない者の「通関業者」名称使用、及び通関士でない者の「通関士」名称使用のいずれも禁止され、罰則（第44条）の対象です。"
+      },
+      {
+        category: "罰則",
+        question: "偽りその他不正の手段により通関業の許可を受けた者は、1年以下の懲役又は（　　）以下の罰金に処せられる。",
+        choices: ["100万円", "50万円", "30万円", "200万円"],
+        answerIndex: 0,
+        explanation: "通関業法第41条第1項第1号により、無許可営業や不正手段による許可取得は「1年以下の懲役又は100万円以下の罰金」に処せられます。"
+      },
+      {
+        category: "罰則",
+        question: "通関業者又は通関士が名義貸しの禁止（第17条・第33条）に違反して、その名義を他人に通関業又は通関業務のため使用させた場合、1年以下の懲役又は100万円以下の罰金に処せられる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第41条第1項第3号・第4号により、名義貸し違反は「1年以下の懲役又は100万円以下の罰金」の重い罰則が科されます。"
+      },
+      {
+        category: "罰則",
+        question: "通関業者が監督処分による「通関業務の停止命令」に違反して通関業務を行った場合、1年以下の懲役又は100万円以下の罰金に処せられる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第41条第1項第5号により、業務停止命令違反も「1年以下の懲役又は100万円以下の罰金」に処せられます。"
+      },
+      {
+        category: "罰則",
+        question: "通関業法第19条の規定に違反して、通関業務に関して知り得た秘密を他に漏らし、又は盗用した者は、6月以下の懲役又は（　　）以下の罰金に処せられる。",
+        choices: ["50万円", "100万円", "30万円", "20万円"],
+        answerIndex: 0,
+        explanation: "通関業法第42条第1項により、秘密保持義務違反は「6月以下の懲役又は50万円以下の罰金」に処せられます。"
+      },
+      {
+        category: "罰則",
+        question: "通関業法第19条の秘密保持義務違反の罪は、被害者等の告訴がなければ公訴を提起することができない（親告罪である）。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第42条第2項により、秘密保持義務違反の罪は親告罪（「前項の罪は、告訴がなければ公訴を提起することができない」）です。"
+      },
+      {
+        category: "罰則",
+        question: "通関業者が、通関業法第18条に規定する「通関業務の料金の額の掲示義務」に違反して掲示をしなかった場合、30万円以下の罰金に処せられる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第43条第2号により、料金掲示義務違反は「30万円以下の罰金」に処せられます。"
+      },
+      {
+        category: "罰則",
+        question: "通関業者が、通関業法第22条第1項に規定する「帳簿の記載・書類の保存義務」に違反し、帳簿を設けず、又は書類を保存しなかった場合、30万円以下の罰金に処せられる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第43条第3号により、記帳・書類保存義務違反は「30万円以下の罰金」に処せられます。"
+      },
+      {
+        category: "罰則",
+        question: "通関業者が、通関業法第12条に規定する「変更等の届出」を怠り、又は虚偽の届出をした場合、30万円以下の罰金に処せられる。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第43条第1号により、変更等の届出義務違反は「30万円以下の罰金」に処せられます。"
+      },
+      {
+        category: "罰則（両罰規定）",
+        question: "法人の代表者又は法人若しくは人の代理人、使用人その他の従業者が、その法人又は人の業務に関し通関業法の一定の違反行為をしたときは、行為者を罰するほか、その法人又は人に対しても各本条の罰金刑を科する（両罰規定がある）。",
+        choices: ["正しい（○）", "誤り（×）"],
+        answerIndex: 0,
+        explanation: "通関業法第45条に両罰規定が設けられており、行為者だけでなく法人・事業主にも罰金刑が科されます。"
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 3. ゲーム状態管理・UI制御
+     * ============================================================================
+     */
+    const sound = new SoundEngine();
+
+    const state = {
+      defeatedCount: 0,       // 現在の討伐数（0〜100）
+      lives: 3,               // 残りライフ（3からスタート）
+      highScore: parseInt(localStorage.getItem('tsukan_high_score') || '0', 10),
+      bgTheme: localStorage.getItem('tsukan_bg_theme') || 'shrine',
+      questionPool: [],       // シャッフル済み問題リスト
+      currentQuestion: null,  // 現在出題中の問題（選択肢シャッフル済み）
+      missedQuestions: [],    // 今回間違えた問題の履歴（リザルト復習用）
+      isAnswering: false,     // 回答受付中フラグ
+      lastAnswerCorrect: false
+    };
+
+    // DOM要素の取得
+    const els = {
+      appContainer: document.getElementById('app-container'),
+      titleScreen: document.getElementById('title-screen'),
+      battleScreen: document.getElementById('battle-screen'),
+      resultScreen: document.getElementById('result-screen'),
+      battleStage: document.getElementById('battle-stage'),
+
+      titleBgDeco: document.getElementById('title-bg-deco'),
+      battleBgDeco: document.getElementById('battle-bg-deco'),
+      resultBgDeco: document.getElementById('result-bg-deco'),
+
+      selectBgmTitle: document.getElementById('select-bgm-title'),
+      selectSeTitle: document.getElementById('select-se-title'),
+      selectBgTitle: document.getElementById('select-bg-title'),
+      selectBgmBattle: document.getElementById('select-bgm-battle'),
+      selectSeBattle: document.getElementById('select-se-battle'),
+      selectBgBattle: document.getElementById('select-bg-battle'),
+
+      btnOpenSettings: document.getElementById('btn-open-settings'),
+      btnCloseSettings: document.getElementById('btn-close-settings'),
+      battleSettingsDrawer: document.getElementById('battle-settings-drawer'),
+
+      titleHighScore: document.getElementById('title-high-score'),
+      titleClearBadge: document.getElementById('title-clear-badge'),
+      btnStartGame: document.getElementById('btn-start-game'),
+
+      enemyCurrentNum: document.getElementById('enemy-current-num'),
+      progressBar: document.getElementById('progress-bar'),
+      livesContainer: document.getElementById('lives-container'),
+      btnToggleBgm: document.getElementById('btn-toggle-bgm'),
+      btnToggleSe: document.getElementById('btn-toggle-se'),
+
+      enemyBadge: document.getElementById('enemy-badge'),
+      enemyWrapper: document.getElementById('enemy-wrapper'),
+      enemySvgContainer: document.getElementById('enemy-svg-container'),
+      slashOverlay: document.getElementById('slash-overlay'),
+      damageFlash: document.getElementById('damage-flash'),
+
+      questionCategory: document.getElementById('question-category'),
+      questionText: document.getElementById('question-text'),
+      choicesContainer: document.getElementById('choices-container'),
+
+      feedbackModal: document.getElementById('feedback-modal'),
+      feedbackCard: document.getElementById('feedback-card'),
+      feedbackIcon: document.getElementById('feedback-icon'),
+      feedbackTitle: document.getElementById('feedback-title'),
+      feedbackAnswerInfo: document.getElementById('feedback-answer-info'),
+      feedbackExplanation: document.getElementById('feedback-explanation'),
+      btnNextStep: document.getElementById('btn-next-step'),
+
+      resultBadge: document.getElementById('result-badge'),
+      resultTitle: document.getElementById('result-title'),
+      resultSubtitle: document.getElementById('result-subtitle'),
+      resultScore: document.getElementById('result-score'),
+      newRecordBanner: document.getElementById('new-record-banner'),
+      resultHighScore: document.getElementById('result-high-score'),
+      missedQuestionsSection: document.getElementById('missed-questions-section'),
+      missedCountBadge: document.getElementById('missed-count-badge'),
+      missedQuestionsList: document.getElementById('missed-questions-list'),
+      btnRetryGame: document.getElementById('btn-retry-game'),
+      btnBackTitle: document.getElementById('btn-back-title')
+    };
+
+    // 配列シャッフル関数
+    function shuffleArray(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    // 背景装飾SVG生成
+    function getBgDecorationSVG(themeKey) {
+      switch (themeKey) {
+        case 'meadow':
+          return `<svg class="w-full h-full" viewBox="0 0 400 240" preserveAspectRatio="none">
+            <circle cx="330" cy="45" r="22" fill="#fef08a" opacity="0.8"/>
+            <ellipse cx="90" cy="50" rx="45" ry="14" fill="#ffffff" opacity="0.55"/>
+            <ellipse cx="220" cy="35" rx="35" ry="11" fill="#ffffff" opacity="0.45"/>
+            <path d="M0 155 Q120 130 250 150 T400 140 L400 240 L0 240 Z" fill="#166534" opacity="0.7"/>
+          </svg>`;
+        case 'fortress':
+          return `<svg class="w-full h-full" viewBox="0 0 400 240" preserveAspectRatio="none">
+            <path d="M0 30 H40 V55 H80 V30 H120 V55 H280 V30 H320 V55 H360 V30 H400 V240 H0 Z" fill="#0f172a" opacity="0.65"/>
+            <circle cx="65" cy="95" r="8" fill="#f97316" opacity="0.85"/>
+            <circle cx="335" cy="95" r="8" fill="#f97316" opacity="0.85"/>
+          </svg>`;
+        case 'isekai_market':
+          return `<svg class="w-full h-full" viewBox="0 0 400 240" preserveAspectRatio="none">
+            <rect x="20" y="35" width="75" height="24" rx="6" fill="none" stroke="#f472b6" stroke-width="2" opacity="0.75"/>
+            <rect x="305" y="45" width="75" height="24" rx="6" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.75"/>
+            <path d="M0 140 L80 110 H320 L400 140 V240 H0 Z" fill="#1e1b4b" opacity="0.7"/>
+          </svg>`;
+        case 'shrine':
+        default:
+          return `<svg class="w-full h-full" viewBox="0 0 400 240" preserveAspectRatio="none">
+            <path d="M55 25 H345 L335 42 H65 Z" fill="#7c2d12" opacity="0.6"/>
+            <rect x="95" y="42" width="16" height="198" fill="#451a03" opacity="0.65"/>
+            <rect x="289" y="42" width="16" height="198" fill="#451a03" opacity="0.65"/>
+            <circle cx="200" cy="115" r="68" stroke="#f59e0b" stroke-width="1.5" fill="none" opacity="0.22"/>
+          </svg>`;
+      }
+    }
+
+    // 背景テーマ適用
+    function applyBackgroundTheme(themeKey) {
+      state.bgTheme = themeKey;
+      localStorage.setItem('tsukan_bg_theme', themeKey);
+
+      const themeClasses = ['bg-shrine', 'bg-meadow', 'bg-fortress', 'bg-isekai_market'];
+      [els.titleScreen, els.battleStage, els.resultScreen].forEach(el => {
+        if (!el) return;
+        el.classList.remove(...themeClasses);
+        el.classList.add(`bg-${themeKey}`);
+      });
+
+      const decoSvg = getBgDecorationSVG(themeKey);
+      if (els.titleBgDeco) els.titleBgDeco.innerHTML = decoSvg;
+      if (els.battleBgDeco) els.battleBgDeco.innerHTML = decoSvg;
+      if (els.resultBgDeco) els.resultBgDeco.innerHTML = decoSvg;
+
+      if (els.selectBgTitle) els.selectBgTitle.value = themeKey;
+      if (els.selectBgBattle) els.selectBgBattle.value = themeKey;
+    }
+
+    // BGMスタイルの適用とセレクト同期
+    function applyBgmStyle(styleKey) {
+      sound.setBgmStyle(styleKey);
+      if (els.selectBgmTitle) els.selectBgmTitle.value = sound.bgmStyle;
+      if (els.selectBgmBattle) els.selectBgmBattle.value = sound.bgmStyle;
+    }
+
+    // SEスタイルの適用とセレクト同期
+    function applySeStyle(styleKey, playPreview = false) {
+      sound.setSeStyle(styleKey);
+      if (els.selectSeTitle) els.selectSeTitle.value = sound.seStyle;
+      if (els.selectSeBattle) els.selectSeBattle.value = sound.seStyle;
+      if (playPreview) {
+        sound.playPachinkoDefeatSE();
+      }
+    }
+
+    // タイトル画面の記録表示更新
+    function updateTitleUI() {
+      els.titleHighScore.textContent = state.highScore;
+      if (state.highScore >= 100) {
+        els.titleClearBadge.textContent = '★ 100体完全制覇達成 ★';
+        els.titleClearBadge.className = 'text-xs text-emerald-400 font-black';
+      } else if (state.highScore > 0) {
+        els.titleClearBadge.textContent = `最高到達：第${state.highScore}体撃破`;
+        els.titleClearBadge.className = 'text-xs text-amber-300 font-semibold';
+      } else {
+        els.titleClearBadge.textContent = '未挑戦';
+        els.titleClearBadge.className = 'text-xs text-zinc-400 font-semibold';
+      }
+    }
+
+    // サウンドボタン表示更新
+    function updateSoundButtonsUI() {
+      els.btnToggleBgm.textContent = sound.bgmEnabled ? '🎵ON' : '🎵OFF';
+      els.btnToggleBgm.className = sound.bgmEnabled
+        ? 'px-2 py-1.5 rounded-xl bg-zinc-800 border border-amber-500/50 text-[11px] font-bold text-amber-300 active:scale-95 transition cursor-pointer'
+        : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-zinc-500 active:scale-95 transition cursor-pointer';
+
+      els.btnToggleSe.textContent = sound.seEnabled ? '🎰ON' : '🎰OFF';
+      els.btnToggleSe.className = sound.seEnabled
+        ? 'px-2 py-1.5 rounded-xl bg-zinc-800 border border-amber-500/50 text-[11px] font-bold text-amber-300 active:scale-95 transition cursor-pointer'
+        : 'px-2 py-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-[11px] font-bold text-zinc-500 active:scale-95 transition cursor-pointer';
+    }
+
+    // ライフ表示更新
+    function updateLivesUI() {
+      let html = '';
+      for (let i = 0; i < 3; i++) {
+        if (i < state.lives) {
+          html += `<span class="text-sm sm:text-base drop-shadow-[0_0_6px_rgba(244,63,94,0.8)]">❤️</span>`;
+        } else {
+          html += `<span class="text-sm sm:text-base opacity-25 grayscale">🖤</span>`;
+        }
+      }
+      els.livesContainer.innerHTML = html;
+    }
+
+    // 敵キャラクター生成（体数に応じて見た目・ボス仕様が変化）
+    function renderEnemy(enemyNum) {
+      const isFinalBoss = enemyNum === 100;
+      const isMidBoss = enemyNum % 10 === 0 && !isFinalBoss;
+
+      let titleText = `第${enemyNum}の関門・`;
+      let primaryColor = '#ef4444';
+      let accentColor = '#fbbf24';
+
+      if (isFinalBoss) {
+        titleText += '【最終大関門】通関大明神';
+        primaryColor = '#f59e0b';
+        accentColor = '#fef08a';
+      } else if (isMidBoss) {
+        titleText += `【中ボス】税関大監察官`;
+        primaryColor = '#a855f7';
+        accentColor = '#f472b6';
+      } else {
+        const titles = ['関所番兵', '貨物検査鬼', '書類審査武者', '保税守護像', '法令の試練者'];
+        const colors = ['#ef4444', '#3b82f6', '#10b981', '#f97316', '#ec4899'];
+        const idx = (enemyNum - 1) % titles.length;
+        titleText += titles[idx];
+        primaryColor = colors[idx];
+      }
+
+      els.enemyBadge.textContent = titleText;
+      els.enemyBadge.className = isFinalBoss || isMidBoss
+        ? 'z-10 mb-1 px-3.5 py-0.5 rounded-full bg-amber-950/90 border border-amber-400 text-[11px] font-black text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.5)]'
+        : 'z-10 mb-1 px-3 py-0.5 rounded-full bg-zinc-950/80 border border-zinc-700 text-[11px] font-bold text-zinc-200 shadow';
+
+      // 一人称視点の敵SVG（鬼面・兜・光輪）
+      const crownSvg = (isFinalBoss || isMidBoss)
+        ? `<path d="M36 22 L46 8 L60 18 L74 8 L84 22 Z" fill="${accentColor}" stroke="#fff" stroke-width="1.5"/>`
+        : `<path d="M38 28 L30 12 L46 24 Z M82 28 L90 12 L74 24 Z" fill="${accentColor}"/>`;
+
+      els.enemySvgContainer.innerHTML = `
+        <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-[0_10px_18px_rgba(0,0,0,0.85)]">
+          <defs>
+            <radialGradient id="enemyAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="${primaryColor}" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="${primaryColor}" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <circle cx="60" cy="62" r="52" fill="url(#enemyAura)"/>
+          ${crownSvg}
+          <!-- 兜・顔輪郭 -->
+          <path d="M28 52 C28 30, 92 30, 92 52 L88 86 C88 98, 74 106, 60 106 C46 106, 32 98, 32 86 Z" fill="#18181b" stroke="${primaryColor}" stroke-width="3.5"/>
+          <!-- 額の紋章 -->
+          <circle cx="60" cy="42" r="6" fill="${accentColor}"/>
+          <!-- 鋭い眼差し -->
+          <polygon points="38,58 54,64 40,68" fill="${accentColor}"/>
+          <polygon points="82,58 66,64 80,68" fill="${accentColor}"/>
+          <!-- 鬼の牙・口元 -->
+          <path d="M42 84 Q60 76 78 84" stroke="${primaryColor}" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <polygon points="44,83 48,74 52,82" fill="#f4f4f5"/>
+          <polygon points="76,83 72,74 68,82" fill="#f4f4f5"/>
+        </svg>
+      `;
+
+      els.enemyWrapper.classList.remove('enemy-defeated', 'enemy-spawn');
+      void els.enemyWrapper.offsetWidth;
+      els.enemyWrapper.classList.add('enemy-spawn');
+    }
+
+    // 次の問題を出題（問題順だけでなく4択問題の選択肢もランダムシャッフル）
+    function loadNextQuestion() {
+      const enemyNum = state.defeatedCount + 1;
+      els.enemyCurrentNum.textContent = enemyNum;
+      els.progressBar.style.width = `${enemyNum}%`;
+
+      renderEnemy(enemyNum);
+
+      if (state.questionPool.length === 0) {
+        state.questionPool = shuffleArray(QUESTION_BANK);
+      }
+      const rawQ = state.questionPool.pop();
+
+      // 4択問題の場合は選択肢をランダムシャッフル（○×問題は操作性のため順序維持）
+      let displayChoices = [...rawQ.choices];
+      let displayAnswerIndex = rawQ.answerIndex;
+
+      if (rawQ.choices.length > 2) {
+        const indexedChoices = rawQ.choices.map((text, idx) => ({
+          text,
+          isCorrect: idx === rawQ.answerIndex
+        }));
+        const shuffled = shuffleArray(indexedChoices);
+        displayChoices = shuffled.map(item => item.text);
+        displayAnswerIndex = shuffled.findIndex(item => item.isCorrect);
+      }
+
+      const q = {
+        ...rawQ,
+        choices: displayChoices,
+        answerIndex: displayAnswerIndex
+      };
+
+      state.currentQuestion = q;
+      state.isAnswering = true;
+
+      els.questionCategory.textContent = q.category;
+      els.questionText.textContent = q.question;
+
+      els.choicesContainer.innerHTML = '';
+      q.choices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'w-full py-3 px-4 rounded-xl bg-zinc-800/95 hover:bg-zinc-700 active:scale-[0.98] border border-zinc-700 hover:border-amber-400/60 text-left text-xs sm:text-sm font-bold text-zinc-100 shadow transition flex items-center gap-2.5 cursor-pointer';
+        const label = q.choices.length === 2 ? (idx === 0 ? '○' : '×') : ['A', 'B', 'C', 'D'][idx];
+        btn.innerHTML = `
+          <span class="w-6 h-6 rounded-lg bg-zinc-950 border border-amber-500/40 text-amber-300 text-xs font-black flex items-center justify-center shrink-0">
+            ${label}
+          </span>
+          <span class="leading-snug">${choiceText}</span>
+        `;
+        btn.addEventListener('click', () => handleAnswer(idx));
+        els.choicesContainer.appendChild(btn);
+      });
+    }
+
+    // 回答処理
+    function handleAnswer(selectedIndex) {
+      if (!state.isAnswering) return;
+      state.isAnswering = false;
+
+      const q = state.currentQuestion;
+      const isCorrect = selectedIndex === q.answerIndex;
+      state.lastAnswerCorrect = isCorrect;
+
+      if (isCorrect) {
+        // === 正解：パチンコ風SE＆敵撃破アニメーション ===
+        sound.playPachinkoDefeatSE();
+        state.defeatedCount += 1;
+
+        // 最長記録のリアルタイム更新
+        if (state.defeatedCount > state.highScore) {
+          state.highScore = state.defeatedCount;
+          localStorage.setItem('tsukan_high_score', String(state.highScore));
+        }
+
+        // 斬撃エフェクト＆敵消滅
+        els.slashOverlay.classList.remove('hidden');
+        els.enemyWrapper.classList.remove('enemy-float', 'enemy-spawn');
+        els.enemyWrapper.classList.add('enemy-defeated');
+
+        setTimeout(() => {
+          els.slashOverlay.classList.add('hidden');
+          showFeedbackModal(true, q);
+        }, 520);
+
+      } else {
+        // === 不正解：ダメージ音＆画面シェイク＆ライフ減少 ===
+        sound.playDamageSE();
+        state.lives -= 1;
+        updateLivesUI();
+
+        // 間違えた問題を記録（リザルト画面での振り返り用）
+        state.missedQuestions.push({
+          enemyNumber: state.defeatedCount + 1,
+          category: q.category,
+          question: q.question,
+          userChoiceText: q.choices[selectedIndex],
+          correctChoiceText: q.choices[q.answerIndex],
+          explanation: q.explanation
+        });
+
+        // 画面振動＆赤フラッシュ
+        els.appContainer.classList.remove('shake-screen');
+        void els.appContainer.offsetWidth;
+        els.appContainer.classList.add('shake-screen');
+
+        els.damageFlash.classList.remove('hidden');
+        setTimeout(() => {
+          els.damageFlash.classList.add('hidden');
+          showFeedbackModal(false, q);
+        }, 420);
+      }
+    }
+
+    // 正誤・解説モーダル表示
+    function showFeedbackModal(isCorrect, q) {
+      els.feedbackModal.classList.remove('hidden');
+
+      if (isCorrect) {
+        els.feedbackCard.className = 'w-full max-w-sm bg-zinc-900 border-2 border-amber-400 rounded-3xl p-5 shadow-[0_0_35px_rgba(245,158,11,0.35)] text-center space-y-3';
+        els.feedbackIcon.textContent = '💥';
+        els.feedbackTitle.textContent = `第${state.defeatedCount}体 撃破！`;
+        els.feedbackTitle.className = 'font-serif-jp text-2xl font-black tracking-wider text-amber-400';
+        els.feedbackAnswerInfo.textContent = `正解：${q.choices[q.answerIndex]}`;
+        els.feedbackAnswerInfo.className = 'text-xs font-bold text-emerald-400';
+
+        if (state.defeatedCount >= 100) {
+          els.btnNextStep.textContent = '100体討伐達成！結果を見る';
+          els.btnNextStep.className = 'w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-zinc-950 font-black text-sm tracking-wider shadow-lg active:scale-95 transition cursor-pointer';
+        } else {
+          els.btnNextStep.textContent = `次の敵（第${state.defeatedCount + 1}体目）へ`;
+          els.btnNextStep.className = 'w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-500 text-white font-black text-sm tracking-wider shadow-lg active:scale-95 transition cursor-pointer';
+        }
+      } else {
+        els.feedbackCard.className = 'w-full max-w-sm bg-zinc-900 border-2 border-rose-500 rounded-3xl p-5 shadow-[0_0_35px_rgba(244,63,94,0.35)] text-center space-y-3';
+        els.feedbackIcon.textContent = '💔';
+        els.feedbackTitle.textContent = '誤答！ダメージを受けた';
+        els.feedbackTitle.className = 'font-serif-jp text-xl font-black tracking-wider text-rose-400';
+        els.feedbackAnswerInfo.textContent = `正解は「${q.choices[q.answerIndex]}」でした（残りライフ：${state.lives}）`;
+        els.feedbackAnswerInfo.className = 'text-xs font-bold text-rose-300';
+
+        if (state.lives <= 0) {
+          els.btnNextStep.textContent = '力尽きた…結果と誤答を確認する';
+          els.btnNextStep.className = 'w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-rose-600 to-rose-500 text-white font-black text-sm tracking-wider shadow-lg active:scale-95 transition cursor-pointer';
+        } else {
+          els.btnNextStep.textContent = '気を取り直して次の問題へ';
+          els.btnNextStep.className = 'w-full py-3.5 px-5 rounded-2xl bg-zinc-700 hover:bg-zinc-600 text-white font-black text-sm tracking-wider shadow-lg active:scale-95 transition cursor-pointer';
+        }
+      }
+
+      els.feedbackExplanation.textContent = q.explanation;
+    }
+
+    // モーダル閉じて次へ進む処理
+    function proceedAfterFeedback() {
+      sound.playClickSE();
+      els.feedbackModal.classList.add('hidden');
+
+      if (state.defeatedCount >= 100) {
+        showResultScreen(true);
+        return;
+      }
+      if (state.lives <= 0) {
+        showResultScreen(false);
+        return;
+      }
+
+      els.enemyWrapper.classList.add('enemy-float');
+      loadNextQuestion();
+    }
+
+    // ゲーム開始処理
+    function startGame() {
+      sound.playClickSE();
+      sound.startBgm();
+
+      state.defeatedCount = 0;
+      state.lives = 3;
+      state.missedQuestions = [];
+      state.questionPool = shuffleArray(QUESTION_BANK);
+
+      updateLivesUI();
+      els.battleSettingsDrawer.classList.add('hidden');
+      els.titleScreen.classList.add('hidden');
+      els.resultScreen.classList.add('hidden');
+      els.battleScreen.classList.remove('hidden');
+
+      loadNextQuestion();
+    }
+
+    // リザルト画面表示
+    function showResultScreen(isCleared) {
+      sound.stopBgm();
+      els.battleScreen.classList.add('hidden');
+      els.resultScreen.classList.remove('hidden');
+
+      const prevBest = parseInt(localStorage.getItem('tsukan_prev_best') || '0', 10);
+      const isNewRecord = state.defeatedCount > prevBest;
+      if (state.defeatedCount > prevBest) {
+        localStorage.setItem('tsukan_prev_best', String(state.defeatedCount));
+      }
+
+      els.resultScore.textContent = state.defeatedCount;
+      els.resultHighScore.textContent = state.highScore;
+
+      if (isNewRecord && state.defeatedCount > 0) {
+        els.newRecordBanner.classList.remove('hidden');
+      } else {
+        els.newRecordBanner.classList.add('hidden');
+      }
+
+      // 間違えた問題の振り返りリスト描画（ゲームオーバー時・誤答がある場合に表示）
+      if (state.missedQuestions.length > 0) {
+        els.missedQuestionsSection.classList.remove('hidden');
+        els.missedCountBadge.textContent = `${state.missedQuestions.length}問`;
+        els.missedQuestionsList.innerHTML = state.missedQuestions.map((item, idx) => `
+          <div class="p-2.5 rounded-xl bg-zinc-900/95 border border-zinc-800 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                ${idx + 1}回目の誤答（${item.enemyNumber}体目・${item.category}）
+              </span>
+            </div>
+            <p class="text-xs text-zinc-100 font-medium leading-relaxed">
+              ${item.question}
+            </p>
+            <div class="text-[11px] space-y-0.5 pt-1 border-t border-zinc-800/80">
+              <div class="text-rose-400">あなたの回答：${item.userChoiceText}</div>
+              <div class="text-emerald-400 font-bold">正解：${item.correctChoiceText}</div>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed bg-zinc-950/70 p-2 rounded-lg">
+              ${item.explanation}
+            </p>
+          </div>
+        `).join('');
+      } else {
+        els.missedQuestionsSection.classList.add('hidden');
+        els.missedQuestionsList.innerHTML = '';
+      }
+
+      if (isCleared) {
+        sound.playPachinkoDefeatSE();
+        els.resultBadge.textContent = '★ 100体完全制覇 ★';
+        els.resultBadge.className = 'inline-block px-4 py-1 rounded-full text-xs font-black tracking-widest bg-amber-500/20 border border-amber-400 text-amber-300';
+        els.resultTitle.textContent = '通関業法 制覇！';
+        els.resultTitle.className = 'font-serif-jp text-3xl font-black tracking-wider text-amber-400 mb-1';
+        els.resultSubtitle.textContent = '100体すべての関門を突破し、通関の極意を修めた！';
+      } else {
+        els.resultBadge.textContent = '試練終了（ゲームオーバー）';
+        els.resultBadge.className = 'inline-block px-4 py-1 rounded-full text-xs font-bold tracking-widest bg-rose-500/20 border border-rose-400/50 text-rose-300';
+        els.resultTitle.textContent = '力尽きた…';
+        els.resultTitle.className = 'font-serif-jp text-2xl sm:text-3xl font-black tracking-wider text-zinc-100 mb-1';
+        els.resultSubtitle.textContent = '三度の誤答により関所から退けられた。下の誤答を確認し再挑戦せよ。';
+      }
+    }
+
+    // ==================== イベントリスナー登録 ====================
+    els.btnStartGame.addEventListener('click', startGame);
+    els.btnRetryGame.addEventListener('click', startGame);
+    els.btnNextStep.addEventListener('click', proceedAfterFeedback);
+
+    els.btnBackTitle.addEventListener('click', () => {
+      sound.playClickSE();
+      sound.stopBgm();
+      updateTitleUI();
+      els.resultScreen.classList.add('hidden');
+      els.battleScreen.classList.add('hidden');
+      els.titleScreen.classList.remove('hidden');
+    });
+
+    els.btnToggleBgm.addEventListener('click', () => {
+      sound.toggleBgm();
+      updateSoundButtonsUI();
+    });
+
+    els.btnToggleSe.addEventListener('click', () => {
+      const enabled = sound.toggleSe();
+      updateSoundButtonsUI();
+      if (enabled) sound.playClickSE();
+    });
+
+    // BGM・SE・背景セレクト変更イベント（タイトル＆バトル共通同期）
+    els.selectBgmTitle.addEventListener('change', (e) => {
+      applyBgmStyle(e.target.value);
+      sound.playClickSE();
+    });
+    els.selectSeTitle.addEventListener('change', (e) => {
+      applySeStyle(e.target.value, true);
+    });
+    els.selectBgTitle.addEventListener('change', (e) => {
+      applyBackgroundTheme(e.target.value);
+      sound.playClickSE();
+    });
+    els.selectBgmBattle.addEventListener('change', (e) => {
+      applyBgmStyle(e.target.value);
+      sound.playClickSE();
+    });
+    els.selectSeBattle.addEventListener('change', (e) => {
+      applySeStyle(e.target.value, true);
+    });
+    els.selectBgBattle.addEventListener('change', (e) => {
+      applyBackgroundTheme(e.target.value);
+      sound.playClickSE();
+    });
+
+    // バトル中クイック設定ドロワーの開閉
+    els.btnOpenSettings.addEventListener('click', () => {
+      sound.playClickSE();
+      els.battleSettingsDrawer.classList.toggle('hidden');
+    });
+    els.btnCloseSettings.addEventListener('click', () => {
+      sound.playClickSE();
+      els.battleSettingsDrawer.classList.add('hidden');
+    });
+
+    // 初回記録基準値の同期
+    if (!localStorage.getItem('tsukan_prev_best') && state.highScore > 0) {
+      localStorage.setItem('tsukan_prev_best', String(state.highScore));
+    }
+
+    // 初期描画（保存済みのBGMスタイル・SEスタイル・背景テーマも復元）
+    applyBgmStyle(sound.bgmStyle);
+    applySeStyle(sound.seStyle, false);
+    applyBackgroundTheme(state.bgTheme);
+    updateTitleUI();
+    updateSoundButtonsUI();
+  </script>
+</body>
+</html>
